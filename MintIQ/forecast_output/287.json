@@ -1,0 +1,25 @@
+{
+  "horizons": {
+    "7": {
+      "value": 2978.84,
+      "delta": 52.84,
+      "percent": 1.81
+    },
+    "30": {
+      "value": 2974.64,
+      "delta": -4.2,
+      "percent": -0.14
+    },
+    "180": {
+      "value": 2978.66,
+      "delta": 4.02,
+      "percent": 0.13
+    },
+    "365": {
+      "value": 2968.53,
+      "delta": -10.12,
+      "percent": -0.34
+    }
+  },
+  "score": null
+}

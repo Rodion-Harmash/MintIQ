@@ -1,0 +1,4 @@
+{
+  "quality": "error",
+  "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Got invalid dimensions for input: input for the following indices\n index: 2 Got: 224 Expected: 448\n index: 3 Got: 448 Expected: 896\n Please fix either the inputs/outputs or the model."
+}

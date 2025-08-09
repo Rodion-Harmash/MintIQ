@@ -1,0 +1,199 @@
+﻿@model dynamic
+@{
+    ViewData["Title"] = "Оцінка монети";
+    var data = ViewBag.Data as Dictionary<string, Dictionary<string, List<int>>>;
+    var result = ViewBag.Evaluation as MintIQ.DTOs.EvaluationResultDTO;
+}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+    .filter-panel select {
+        border: none;
+        box-shadow: none;
+        outline: none;
+        padding: 4px 8px;
+        font-weight: 500;
+        font-size: 1rem;
+        border-radius: 6px;
+        width: 100%;
+    }
+
+    input[type="file"] {
+        width: 100%;
+        border: 2px dashed #ccc;
+        padding: 0.5rem;
+        border-radius: 6px;
+        background-color: #fffdfb;
+        cursor: pointer;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+        input[type="file"]::-webkit-file-upload-button {
+            visibility: hidden;
+        }
+
+        input[type="file"]::before {
+            content: 'Вибрати файл';
+            display: inline-block;
+            background: #41644a;
+            color: white;
+            border-radius: 4px;
+            padding: 4px 10px;
+            outline: none;
+            white-space: nowrap;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-right: 10px;
+        }
+
+        input[type="file"]:hover::before {
+            background: #2e4b34;
+        }
+
+    .filter-row {
+        display: flex;
+        gap: 2rem;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+    }
+</style>
+
+<div class="catalog-wrapper">
+    <form method="post" enctype="multipart/form-data" asp-action="UploadAndEvaluate">
+        <div style="display: flex; gap: 2rem; align-items: flex-start;">
+            <aside class="filter-panel sticky">
+                <h4>Оберіть монету</h4>
+                <div class="filter-group">
+                    <label>Країна</label>
+                    <select id="countrySelect" name="country" onchange="onCountryChange()" required>
+                        <option value="">-- Оберіть країну --</option>
+                        @foreach (var country in data.Keys.OrderBy(c => c))
+                        {
+                            <option value="@country" selected="@(Context.Request.HasFormContentType && Context.Request.Form["country"] == country ? "selected" : null)">@country</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-group" id="coinGroup" style="display: block;">
+                    <label>Монета</label>
+                    <select id="coinSelect" name="coinName" onchange="onCoinChange()" required disabled>
+                        @if (Context.Request.HasFormContentType && Context.Request.Form.ContainsKey("country") && data.ContainsKey(Context.Request.Form["country"]))
+                        {
+                            var coins = data[Context.Request.Form["country"]].Keys.OrderBy(x => x);
+                            <option value="">-- Оберіть монету --</option>
+                            foreach (var coin in coins)
+                            {
+                                <option value="@coin" selected="@(Context.Request.HasFormContentType && Context.Request.Form["coinName"] == coin ? "selected" : null)">@coin</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-group" id="yearGroup" style="display: block;">
+                    <label>Рік</label>
+                    <select id="yearSelect" name="year" required disabled>
+                        @if (Context.Request.HasFormContentType && Context.Request.Form.ContainsKey("country") && Context.Request.Form.ContainsKey("coinName") &&
+                        data.ContainsKey(Context.Request.Form["country"]) &&
+                        data[Context.Request.Form["country"]].ContainsKey(Context.Request.Form["coinName"]))
+                        {
+                            var years = data[Context.Request.Form["country"]][Context.Request.Form["coinName"]].OrderByDescending(y => y);
+                            <option value="">-- Оберіть рік --</option>
+                            foreach (var year in years)
+                            {
+                                <option value="@year" selected="@(Context.Request.HasFormContentType && Context.Request.Form["year"] == year.ToString() ? "selected" : null)">@year</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </aside>
+
+            <section class="coin-catalog" style="flex-grow: 1;">
+                <h2 class="section-title-big">Завантажте зображення</h2>
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label>Аверс</label>
+                        <input type="file" name="obverseImage" accept="image/*" required />
+                    </div>
+                    <div class="filter-group">
+                        <label>Реверс</label>
+                        <input type="file" name="reverseImage" accept="image/*" required />
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <button type="submit" class="btn" style="background-color: #41644a; color: white;">Оцінити</button>
+                </div>
+
+                <h2 class="section-title-big" style="margin-top: 2rem;">Результат</h2>
+                @if (result != null)
+                {
+                    var imagePath = "/uploads/example.jpg";
+                    <div class="coin-card-catalog">
+                        <img src="@imagePath" alt="Оцінене зображення" style="max-width: 100%; border-radius: 12px;" />
+                        <p><strong>Якість:</strong> <span style="color: #41644a">@result.DetectedQuality</span></p>
+                        <p><strong>Дата оцінки:</strong> @result.EvaluatedAt.ToLocalTime().ToString("g")</p>
+                    </div>
+                }
+            </section>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Data));
+
+        $(document).ready(function () {
+            $('#countrySelect').select2({ width: '100%', placeholder: 'Оберіть країну' });
+        });
+
+        function onCountryChange() {
+            const country = document.getElementById("countrySelect").value;
+            const coinSelect = document.getElementById("coinSelect");
+            const yearSelect = document.getElementById("yearSelect");
+
+            coinSelect.innerHTML = "";
+            yearSelect.innerHTML = "";
+            coinSelect.disabled = true;
+            yearSelect.disabled = true;
+
+            if (country && data[country]) {
+                const coins = Object.keys(data[country]);
+                coinSelect.innerHTML = '<option value="">-- Оберіть монету --</option>' + coins.map(c => `<option value="${c}">${c}</option>`).join("");
+                coinSelect.disabled = false;
+                document.getElementById("coinGroup").style.display = "block";
+                document.getElementById("coinSelect").disabled = false;
+            } else {
+                document.getElementById("coinGroup").style.display = "none";
+                document.getElementById("yearGroup").style.display = "none";
+            }
+        }
+
+        function onCoinChange() {
+            const country = document.getElementById("countrySelect").value;
+            const coin = document.getElementById("coinSelect").value;
+            const yearSelect = document.getElementById("yearSelect");
+
+            yearSelect.innerHTML = "";
+            yearSelect.disabled = true;
+
+            if (coin && data[country] && data[country][coin]) {
+                const years = data[country][coin];
+                yearSelect.innerHTML = '<option value="">-- Оберіть рік --</option>' + years.map(y => `<option value="${y}">${y}</option>`).join("");
+                yearSelect.disabled = false;
+                document.getElementById("yearGroup").style.display = "block";
+                document.getElementById("yearSelect").disabled = false;
+            } else {
+                document.getElementById("yearGroup").style.display = "none";
+            }
+        }
+    </script>
+}

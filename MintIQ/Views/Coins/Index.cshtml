@@ -1,0 +1,467 @@
+﻿@model MintIQ.Models.CoinListViewModel
+@using MintIQ.DTOs
+@using MintIQ.Utils
+@{
+    ViewData["Title"] = "Каталог монет";
+    var countries = ViewBag.Countries as List<FilterOptionDto> ?? new();
+    var metals = ViewBag.Metals as List<FilterOptionDto> ?? new();
+    var currencies = ViewBag.Currencies as List<FilterOptionDto> ?? new();
+    var nominals = ViewBag.Nominals as List<FilterOptionDto> ?? new();
+    var years = ViewBag.Years as List<FilterOptionDto> ?? new();
+    var buttonStyle = ViewData["ButtonStyle"] as string ?? "btn-primary";
+    var selectedCountryIds = Context.Request.Query["countryIds"].ToList();
+    var selectedMetalIds = Context.Request.Query["metalIds"].ToList();
+    var selectedCurrencyIds = Context.Request.Query["currencyIds"].ToList();
+    var selectedNominals = Context.Request.Query["nominalValues"].ToList();
+    var selectedPriceMin = Context.Request.Query["priceMin"].FirstOrDefault();
+    var selectedPriceMax = Context.Request.Query["priceMax"].FirstOrDefault();
+    var selectedYears = Context.Request.Query["year"].ToList();
+    var selectedSort = Context.Request.Query["sort"].FirstOrDefault();
+    var minPrice = ViewBag.MinPrice as decimal? ?? 0;
+    var maxPrice = ViewBag.MaxPrice as decimal? ?? 100000;
+}
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.0/nouislider.min.css" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.0/nouislider.min.js"></script>
+
+<style>
+    .coin-card-catalog .btn {
+        background-color: #b7daac;
+        border: 2px solid #1c3d1d;
+        color: #1c3d1d;
+        border-radius: 6px;
+        font-weight: 500;
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+        .coin-card-catalog .btn:hover {
+            background-color: #1c3d1d;
+            color: #fffdfb;
+        }
+
+    .noUi-target, .noUi-connect, .noUi-handle {
+        background: #000;
+        border: none;
+        box-shadow: none;
+    }
+
+    .noUi-handle {
+        border-radius: 50%;
+        width: 16px;
+        height: 16px;
+        top: -6px;
+        cursor: pointer;
+    }
+
+    select[name="sort"] {
+        border: none;
+        background-color: #fffdfb;
+        box-shadow: none;
+        outline: none;
+        padding: 4px 8px;
+        font-weight: 500;
+        font-size: 1rem;
+        color: #333;
+        border-radius: 6px;
+    }
+
+        select[name="sort"]:hover {
+            cursor: pointer;
+        }
+
+    .flip-container {
+        perspective: 1000px;
+        cursor: pointer;
+        height: 180px;
+        margin-bottom: 1rem;
+    }
+
+    .flipper {
+        position: relative;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        width: 100%;
+        height: 100%;
+    }
+
+    .flip-container.flipped .flipper {
+        transform: rotateY(180deg);
+    }
+
+    .front, .back {
+        backface-visibility: hidden;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+        .front img, .back img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+    .back {
+        transform: rotateY(180deg);
+    }
+
+    .scroll-to-top {
+        display: inline-block;
+        margin-top: 2rem;
+        text-align: center;
+        width: 100%;
+    }
+
+        .scroll-to-top img {
+            width: 32px;
+            height: 32px;
+            filter: brightness(0) saturate(100%) invert(28%) sepia(99%) saturate(204%) hue-rotate(60deg) brightness(94%) contrast(91%);
+            transition: transform 0.2s ease;
+        }
+
+            .scroll-to-top img:hover {
+                transform: scale(1.2);
+            }
+
+    input[type="checkbox"] {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border: 2px solid #000;
+        border-radius: 4px;
+        background-color: #fff;
+        position: relative;
+        cursor: pointer;
+        vertical-align: middle;
+        margin: 0;
+        margin-right: 6px;
+    }
+
+        input[type="checkbox"]:checked {
+            background-color: #000;
+        }
+
+            input[type="checkbox"]:checked::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                left: 5px;
+                width: 4px;
+                height: 8px;
+                border: solid #fff;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+
+
+</style>
+
+<div class="catalog-wrapper">
+    <aside class="filter-panel sticky">
+        <h4>Фільтри</h4>
+        <form method="get" id="filterForm">
+            <input type="hidden" name="searchQuery" value="@Context.Request.Query["searchQuery"]" />
+            <div class="filter-group">
+                <label for="priceMin">Ціна</label>
+                <label class="checkbox-inline" style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                    <input type="checkbox" id="enablePriceFilter" name="enablePriceFilter" @(Context.Request.Query["enablePriceFilter"] == "on" ? "checked" : "") />
+                </label>
+
+                
+                <div class="filter-range" style="display: flex; gap: 4px;">
+                    <input type="number" name="priceMin" id="priceMin" placeholder="від" value="@selectedPriceMin" min="@minPrice" max="@maxPrice" />
+                    <input type="number" name="priceMax" id="priceMax" placeholder="до" value="@selectedPriceMax" min="@minPrice" max="@maxPrice" />
+                </div>
+                <div id="priceSlider" style="margin-top: 10px;"></div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span>@minPrice</span><span>@maxPrice</span>
+                </div>
+            </div>
+
+            <details class="filter-group" @(selectedCountryIds.Any() ? "open" : "")>
+                <summary class="filter-heading">Країни</summary>
+                @foreach (var item in countries.OrderBy(i => i.Name))
+                {
+                    var checkedAttr = selectedCountryIds.Contains(item.Id.ToString()) ? "checked" : "";
+                    <label class="checkbox-left">
+                        <input type="checkbox" name="countryIds" value="@item.Id" @checkedAttr onchange="document.getElementById('filterForm').submit();" />
+                        @item.Name (@item.Count)
+                    </label>
+                }
+            </details>
+
+            @if (selectedCountryIds.Any())
+            {
+                <details class="filter-group" @(selectedCurrencyIds.Any() ? "open" : "")>
+                    <summary class="filter-heading">Валюти</summary>
+                    @foreach (var item in currencies.OrderBy(i => i.Name))
+                    {
+                        var checkedAttr = selectedCurrencyIds.Contains(item.Id.ToString()) ? "checked" : "";
+                        <label class="checkbox-left">
+                            <input type="checkbox" name="currencyIds" value="@item.Id" @checkedAttr onchange="document.getElementById('filterForm').submit();" />
+                            @item.Name (@item.Count)
+                        </label>
+                    }
+                </details>
+            }
+
+            @if (selectedCurrencyIds.Any())
+            {
+                <details class="filter-group" @(selectedNominals.Any() ? "open" : "")>
+                    <summary class="filter-heading">Номінали</summary>
+                    @foreach (var item in nominals.OrderBy(i => i.Id))
+                    {
+                        var checkedAttr = selectedNominals.Contains(item.Id.ToString()) ? "checked" : "";
+                        <label class="checkbox-left">
+                            <input type="checkbox" name="nominalValues" value="@item.Id" @checkedAttr onchange="document.getElementById('filterForm').submit();" />
+                            @item.Name (@item.Count)
+                        </label>
+                    }
+                </details>
+            }
+
+
+            <details class="filter-group" @(selectedMetalIds.Any() ? "open" : "")>
+                <summary class="filter-heading">Метали</summary>
+                @foreach (var item in metals.OrderBy(i => i.Name))
+                {
+                    var checkedAttr = selectedMetalIds.Contains(item.Id.ToString()) ? "checked" : "";
+                    <label class="checkbox-left">
+                        <input type="checkbox" name="metalIds" value="@item.Id" @checkedAttr onchange="document.getElementById('filterForm').submit();" />
+                        @item.Name (@item.Count)
+                    </label>
+                }
+            </details>
+
+            <details class="filter-group" @(selectedYears.Any() ? "open" : "")>
+                <summary class="filter-heading">Рік</summary>
+                @foreach (var item in years.OrderByDescending(i => i.Name))
+                {
+                    var checkedAttr = selectedYears.Contains(item.Id.ToString()) ? "checked" : "";
+                    <label class="checkbox-left">
+                        <input type="checkbox" name="year" value="@item.Id" @checkedAttr onchange="document.getElementById('filterForm').submit();" />
+                        @item.Name (@item.Count)
+                    </label>
+                }
+            </details>
+
+            <div class="filter-actions" style="margin-top: 10px;">
+                <a href="@Url.Action("Index", "Coins")" style="color: #af4439; text-decoration: underline; font-weight: 500; font-size: 0.95rem;">Скинути</a>
+            </div>
+        </form>
+        <a href="#" class="scroll-to-top" title="Догори">
+            <img src="/img/up-arrow.png" alt="Догори" />
+        </a>
+
+    </aside>
+
+    <section class="coin-catalog">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 class="section-title-big">Монети</h2>
+            <form method="get" style="display: flex; gap: 8px; align-items: center;">
+                <label for="sort">Сортувати:</label>
+                <select name="sort" onchange="this.form.submit();">
+                    <option value="" selected="@(string.IsNullOrEmpty(selectedSort))">Сортування</option>
+                    <option value="price_asc" selected="@(selectedSort == "price_asc")">Ціна ↑</option>
+                    <option value="price_desc" selected="@(selectedSort == "price_desc")">Ціна ↓</option>
+                    <option value="name_asc" selected="@(selectedSort == "name_asc")">Назва ↑</option>
+                    <option value="name_desc" selected="@(selectedSort == "name_desc")">Назва ↓</option>
+                </select>
+                @foreach (var key in Context.Request.Query.Keys)
+                {
+                    if (key != "sort")
+                    {
+                        foreach (var value in Context.Request.Query[key])
+                        {
+                            <input type="hidden" name="@key" value="@value" />
+                        }
+                    }
+                }
+
+            </form>
+
+        </div>
+
+        <div class="coin-grid-catalog" id="coinGrid">
+            @for (int i = 0; i < Model.Coins.Count; i++)
+            {
+                var coin = Model.Coins[i];
+                var obversePath = $"/Parsed/UaCoins/Ukraine/{coin.Id}/{coin.Id}_obverse.jpg";
+                var reversePath = $"/Parsed/UaCoins/Ukraine/{coin.Id}/{coin.Id}_reverse.jpg";
+                var isHidden = i >= 8 ? "display: none;" : "";
+
+                <div class="coin-card-catalog" style="@isHidden">
+                    <partial name="_FlipCoinImage" model="(obversePath, reversePath)" />
+                    <a href="@Url.Action("Details", "Coins", new { id = coin.Id })">
+                        <h5>@coin.Nominal @UkrainianDeclensionHelper.DeclineCurrency(coin.Nominal, coin.Currency.Name), @coin.Year</h5>
+                    </a>
+                    <p>@coin.Name</p>
+                    <p><strong>@(coin.Prices?.OrderByDescending(p => p.LastUpdated).FirstOrDefault()?.Price.ToString("0.00") ?? "-") грн</strong></p>
+                    @{
+                        bool isFavorite = ((List<int>)ViewBag.FavoriteCoinIds)?.Contains(coin.Id) ?? false;
+                        var favClass = isFavorite ? "btn-success" : buttonStyle;
+                        var favText = isFavorite ? "Обрано" : "В обране";
+                        var favStatus = isFavorite ? "true" : "false";
+                    }
+                    <button class="btn @favClass toggle-fav-btn"
+                            data-coin-id="@coin.Id"
+                            data-is-favorite="@favStatus">
+                        @favText
+                    </button>
+
+
+                </div>
+            }
+        </div>
+
+        @if (Model.Coins.Count > 8)
+        {
+            <div class="load-more-wrapper" style="margin-top: 1rem;">
+                <button id="loadMoreBtn" type="button"
+                        style="color: #af4439; text-decoration: underline; font-weight: 500; font-size: 0.95rem; background: none; border: none; padding: 0; cursor: pointer;">
+                    Показати ще
+                </button>
+
+            </div>
+        }
+
+    </section>
+</div>
+@section Scripts {
+    <script>
+        const favoriteCoinIds = @Html.Raw(Json.Serialize(ViewBag.FavoriteCoinIds ?? new List<int>()));
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("filterForm");
+            const priceMinInput = document.getElementById("priceMin");
+            const priceMaxInput = document.getElementById("priceMax");
+            const priceSlider = document.getElementById("priceSlider");
+            const priceCheckbox = document.getElementById("enablePriceFilter");
+
+            noUiSlider.create(priceSlider, {
+                start: [parseFloat(priceMinInput.value || @minPrice), parseFloat(priceMaxInput.value || @maxPrice)],
+                connect: true,
+                step: 1,
+                range: { min: @minPrice, max: @maxPrice },
+                format: {
+                    to: value => Math.round(value),
+                    from: value => Number(value)
+                }
+            });
+
+            priceSlider.noUiSlider.on('update', function (values, handle) {
+                if (handle === 0) priceMinInput.value = values[0];
+                if (handle === 1) priceMaxInput.value = values[1];
+            });
+
+            priceSlider.noUiSlider.on('change', function () {
+                form.submit();
+            });
+
+            priceMinInput.addEventListener("change", function () {
+                const val = parseFloat(priceMinInput.value);
+                if (!isNaN(val)) priceSlider.noUiSlider.set([val, null]);
+            });
+
+            priceMaxInput.addEventListener("change", function () {
+                const val = parseFloat(priceMaxInput.value);
+                if (!isNaN(val)) priceSlider.noUiSlider.set([null, val]);
+            });
+
+            if (priceCheckbox) {
+                priceCheckbox.addEventListener("change", function () {
+                    priceMinInput.disabled = !this.checked;
+                    priceMaxInput.disabled = !this.checked;
+                    priceSlider.setAttribute("disabled", !this.checked);
+                    form.submit();
+                });
+
+                if (!priceCheckbox.checked) {
+                    priceMinInput.disabled = true;
+                    priceMaxInput.disabled = true;
+                    priceSlider.setAttribute("disabled", true);
+                }
+            }
+
+            document.querySelectorAll('.flip-container').forEach(el => {
+                el.addEventListener('click', () => el.classList.toggle('flipped'));
+            });
+
+            let shown = 8;
+            const step = 8;
+            const cards = document.querySelectorAll(".coin-card-catalog");
+            const btn = document.getElementById("loadMoreBtn");
+
+            if (shown >= cards.length && btn) {
+                btn.style.display = "none";
+            }
+
+            btn?.addEventListener("click", () => {
+                let count = 0;
+                for (let i = shown; i < cards.length && count < step; i++, count++) {
+                    cards[i].style.display = "block";
+                }
+                shown += count;
+                if (shown >= cards.length) {
+                    btn.style.display = "none";
+                }
+            });
+
+            const detailsBlocks = document.querySelectorAll("details.filter-group");
+            detailsBlocks.forEach((details, index) => {
+                const key = `filter-open-${index}`;
+                const stored = localStorage.getItem(key);
+                if (stored === "true") details.setAttribute("open", "true");
+                else if (stored === "false") details.removeAttribute("open");
+
+                details.addEventListener("toggle", () => {
+                    localStorage.setItem(key, details.open);
+                });
+            });
+
+            document.querySelector('.scroll-to-top')?.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // ===== В обране / Обрано =====
+            document.querySelectorAll(".toggle-fav-btn").forEach(button => {
+                button.addEventListener("click", async () => {
+                    const coinId = parseInt(button.dataset.coinId);
+                    const isFavorite = button.dataset.isFavorite === "true";
+
+                    const response = await fetch("/Coins/ToggleFavoriteAjax", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(coinId)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        if (result.success) {
+                            if (result.isFavorite) {
+                                button.textContent = "Обрано";
+                                button.classList.remove("btn-outline-dark", "btn-outline-success");
+                                button.classList.add("btn-success");
+                                button.dataset.isFavorite = "true";
+                            } else {
+                                button.textContent = "В обране";
+                                button.classList.remove("btn-success");
+                                button.classList.add("btn-outline-dark");
+                                button.dataset.isFavorite = "false";
+                            }
+                        }
+                    } else {
+                        alert("Не вдалося змінити статус обраного.");
+                    }
+                });
+            });
+        });
+    </script>
+}

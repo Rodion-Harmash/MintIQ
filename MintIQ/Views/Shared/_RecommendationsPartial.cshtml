@@ -1,0 +1,67 @@
+﻿@model List<MintIQ.DTOs.RecommendationDTO>
+@using MintIQ.Utils
+@using MintIQ.Services
+@inject PriceAnalysisService PriceAnalysisService
+
+@{
+    var title = ViewData["SectionTitle"] as string ?? "";
+    var style = ViewData["Style"] as string ?? "";
+    var buttonStyle = ViewData["ButtonStyle"] as string ?? "btn-primary";
+    var sectionClass = title.Contains("знижками") ? "discount-section" : "popular-section";
+    var isDiscountSection = sectionClass == "discount-section";
+}
+
+<section class="@sectionClass w-100">
+    <div class="container">
+        <h2 class="section-title text-center">@title</h2>
+        @if (Model == null || !Model.Any())
+        {
+            <p class="text-center">Наразі немає монет для відображення.</p>
+        }
+        else
+        {
+            <div class="coin-grid">
+                @foreach (var coin in Model)
+                {
+                    var obversePath = $"/Parsed/UaCoins/Ukraine/{coin.CoinId}/{coin.CoinId}_obverse.jpg";
+                    var reversePath = $"/Parsed/UaCoins/Ukraine/{coin.CoinId}/{coin.CoinId}_reverse.jpg";
+                    var originalPrice = isDiscountSection ? PriceAnalysisService.GetPreviousPrice(coin.CoinId, coin.Price) : null;
+
+                    <div class="coin-card">
+                        <div class="flip-container" onclick="this.classList.toggle('flipped')">
+                            <div class="flipper">
+                                <div class="front">
+                                    <img src="@obversePath" alt="Аверс">
+                                </div>
+                                <div class="back">
+                                    <img src="@reversePath" alt="Реверс">
+                                </div>
+                            </div>
+                        </div>
+                        <a href="@Url.Action("Details", "Coins", new { id = coin.CoinId })">
+                            <h5>@coin.Nominal @UkrainianDeclensionHelper.DeclineCurrency(coin.Nominal, coin.Currency), @coin.Year</h5>
+                        </a>
+                        <p>@coin.CoinName</p>
+                        <p>
+                            <strong>Ціна:</strong>
+                            @if (isDiscountSection && originalPrice.HasValue)
+                            {
+                                <span style="text-decoration: line-through; color: #555; margin-right: 0.5rem">
+                                    @originalPrice.Value.ToString("0.00") грн
+                                </span>
+                            }
+                            <span>@coin.Price.ToString("0.00") грн</span>
+                        </p>
+
+                        <button class="btn @buttonStyle toggle-fav-btn"
+                                data-coin-id="@coin.CoinId"
+                                data-is-favorite="false">
+                            В обране
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+

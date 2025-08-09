@@ -1,0 +1,21 @@
+﻿@page
+@model Microsoft.AspNetCore.Mvc.RazorPages.PageModel
+@{
+    ViewData["Title"] = "Помилка";
+}
+
+<div class="container">
+    <div class="text-center">
+        <h1 class="display-3">Щось пішло не так!</h1>
+        <p class="lead">На жаль, виникла помилка при обробці вашого запиту.</p>
+        <hr />
+        <p>Щоб отримати допомогу, спробуйте:</p>
+        <ul>
+            <li>Перевірте правильність введених даних.</li>
+            <li>Поверніться на головну сторінку.</li>
+            <li>Зв'яжіться з адміністрацією сайту, якщо помилка зберігається.</li>
+        </ul>
+
+        <a class="btn btn-primary" href="@Url.Action("Index", "Home")">На головну</a>
+    </div>
+</div>

@@ -1,0 +1,135 @@
+﻿@using Microsoft.AspNetCore.Http
+@using System.Security.Claims
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var isAuthenticated = HttpContextAccessor.HttpContext.User.Identity.IsAuthenticated;
+    var isAdmin = HttpContextAccessor.HttpContext.User.IsInRole("Admin");
+    var username = HttpContextAccessor.HttpContext.User.Identity.Name ?? "Акаунт";
+}
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MintIQ</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MintIQ.styles.css" asp-append-version="true" />
+</head>
+
+<style>
+    html, body {
+        height: 100%;
+    }
+
+    body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    main {
+        flex: 1 0 auto;
+    }
+
+    footer {
+        flex-shrink: 0;
+    }
+</style>
+
+<body>
+    <header style="background-color: #27391c;">
+        <nav class="navbar navbar-expand-lg container">
+            <a class="navbar-brand d-flex align-items-center text-white" asp-controller="Home" asp-action="Index">
+                <img src="~/img/logo.png" alt="MintIQ" height="40" />
+                <span class="ms-2">MintIQ</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse justify-content-between" id="mainNav">
+                <ul class="navbar-nav mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link text-white" asp-controller="Coins" asp-action="Index">Каталог</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" asp-controller="Evaluation" asp-action="Index">Оцінка</a>
+                    </li>
+                    @if (isAdmin)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-white" asp-controller="Admin" asp-action="Index">Панель</a>
+                        </li>
+                    }
+
+                </ul>
+
+                <form asp-controller="Coins" asp-action="Index" method="get" class="d-flex">
+                    <input class="form-control me-2" type="search" name="searchQuery" placeholder="Пошук..." value="@Context.Request.Query["searchQuery"]" />
+                    <button class="btn btn-outline-light" type="submit">Пошук</button>
+                </form>
+
+                <ul class="navbar-nav ms-3 d-flex align-items-center gap-2">
+                    @if (isAuthenticated)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center"
+                               asp-controller="Account" asp-action="Profile"
+                               style="background-color:#fffdfb; color:#1c1c1c; border-radius:6px; padding:6px 12px; height:38px;">
+                                Привіт, @username
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit"
+                                        class="nav-link d-flex align-items-center"
+                                        style="background-color:#b7daac; color:#1c1c1c; border-radius:6px; padding:6px 12px; height:38px;">
+                                    Вийти
+                                </button>
+                            </form>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               asp-controller="Account" asp-action="Login"
+                               style="background-color:#fffdfb; color:#1c1c1c; border-radius:6px; padding:6px 12px;">
+                                Увійти
+                            </a>
+                        </li>
+                        <li class="nav-item ms-2">
+                            <a class="nav-link"
+                               asp-controller="Account" asp-action="Register"
+                               style="background-color:#b7daac; color:#1c1c1c; border-radius:6px; padding:6px 12px;">
+                                Реєстрація
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+
+    <footer style="background-color: #41644a; color: #b7daac;"
+            class="text-center py-3">
+        <div class="container">
+            <p class="mb-0">&copy; 2025 MintIQ. Всі права захищено.</p>
+        </div>
+    </footer>
+
+
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

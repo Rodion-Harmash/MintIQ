@@ -1,0 +1,12 @@
+﻿@model (string ObversePath, string ReversePath)
+
+<div class="flip-container">
+    <div class="flipper">
+        <div class="front">
+            <img loading="lazy" src="@Model.ObversePath" alt="Аверс монети" />
+        </div>
+        <div class="back">
+            <img loading="lazy" src="@Model.ReversePath" alt="Реверс монети" />
+        </div>
+    </div>
+</div>

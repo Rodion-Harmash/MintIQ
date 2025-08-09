@@ -1,0 +1,203 @@
+﻿@model MintIQ.DTOs.CoinDetailsDTO
+@using MintIQ.Utils
+@{
+    ViewData["Title"] = $"Прогноз для монети - {Model.Coin.Name}";
+    var coin = Model.Coin;
+    var obversePath = $"/Parsed/UaCoins/Ukraine/{coin.Id}/{coin.Id}_obverse.jpg";
+    var reversePath = $"/Parsed/UaCoins/Ukraine/{coin.Id}/{coin.Id}_reverse.jpg";
+    var forecastResult = Model.Forecast;
+}
+
+<div style="background-color: #fffdfb; border-radius: 12px; margin: 0;">
+
+    <!-- Верхній блок -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start" style="margin: 0; padding: 2rem;">
+        <div style="flex: 0 0 320px; text-align: center; position: relative;">
+            <div style="position: relative;">
+                <img id="mainCoinImage"
+                     src="@obversePath"
+                     alt="Зображення монети"
+                     style="max-width: 100%; border-radius: 8px; cursor: pointer;"
+                     onclick="showModal(this.src)" />
+
+                <button onclick="showPrevImage()" style="position: absolute; bottom: -30px; left: 0; background: none; border: none; z-index: 2;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="black" viewBox="0 0 24 24">
+                        <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z" />
+                    </svg>
+                </button>
+                <button onclick="showNextImage()" style="position: absolute; bottom: -30px; right: 0; background: none; border: none; z-index: 2;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="black" viewBox="0 0 24 24">
+                        <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div style="flex: 1; padding-left: 2rem;">
+            <h2 class="section-title-big">
+                @coin.Nominal @UkrainianDeclensionHelper.DeclineCurrency(coin.Nominal, coin.Currency.Name), @coin.Year – @coin.Name
+            </h2>
+            <p style="font-size: 1.75rem; font-weight: 700; color: #af4439;">
+                @Model.LatestPrice?.ToString("0.00") грн
+            </p>
+        </div>
+    </div>
+
+    <!-- Прогноз у стилі характеристик -->
+    <div style="background-color: #41644a; border-radius: 12px; color: white; margin: 2rem;">
+        <h3 style="color: #c7db9c; text-align: center; padding: 1rem 0 0 0;">Детальний прогноз на різні горизонти</h3>
+
+        @if (forecastResult?.Forecasts?.Count > 0)
+        {
+            <table style="width: 100%; border-collapse: collapse; text-align: center; margin: 0;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #fff; background-color: #41644a; color: white;">
+                        <th style="padding: 10px; border: 1px solid #fff;">Період</th>
+                        <th style="padding: 10px; border: 1px solid #fff;">Ціна</th>
+                        <th style="padding: 10px; border: 1px solid #fff;">Зміна</th>
+                        <th style="padding: 10px; border: 1px solid #fff;">%</th>
+                        <th style="padding: 10px; border: 1px solid #fff;">Тренд</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kvp in forecastResult.Forecasts.OrderBy(k => k.Key))
+                    {
+                        var days = kvp.Key;
+                        var f = kvp.Value;
+                        var value = Model.LatestPrice + (decimal)f.Delta;
+                        string sign = f.Delta >= 0 ? "+" : "";
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #fff;">Через @days днів</td>
+                            <td style="padding: 10px; border: 1px solid #fff;">@($"{value:0.00}") грн</td>
+                            <td style="padding: 10px; border: 1px solid #fff;">@($"{sign}{f.Delta:0.00}")</td>
+                            <td style="padding: 10px; border: 1px solid #fff;">@($"{sign}{f.Percent:0.00}%")</td>
+                            <td style="padding: 10px; border: 1px solid #fff;">@f.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p style="text-align: center; color: #ffd4d4; padding: 1rem;">Дані прогнозу відсутні або не вдалося отримати</p>
+        }
+    </div>
+
+
+
+    <!-- Прогнозована динаміка (в стилі блоку "Графік динаміки цін") -->
+    <div style="background-color: #fffdfb; padding: 2rem; margin: 2rem; border-radius: 12px;">
+        <h3 class="section-title text-center" style="color: #41644a;">Прогнозована динаміка</h3>
+        <div style="height: 400px;">
+            <canvas id="forecastChart" style="width: 100%; height: 100%;"></canvas>
+        </div>
+    </div>
+
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="@Url.Action("Details", "Coins", new { id = coin.Id })"
+               class="btn"
+               style="padding: 0.6rem 1.2rem; font-size: 1rem; border-radius: 8px;
+                      font-weight: 600; color: white; background-color: #af4439; border: 2px solid #af4439;">
+                Назад до монети
+            </a>
+        </div>
+    </div>
+
+
+@{
+    var forecastLabels = System.Text.Json.JsonSerializer.Serialize(
+        forecastResult?.Forecasts.OrderBy(kvp => kvp.Key).Select(kvp => $"Через {kvp.Key} днів"));
+    var forecastValues = System.Text.Json.JsonSerializer.Serialize(
+        forecastResult?.Forecasts.OrderBy(kvp => kvp.Key).Select(kvp => Model.LatestPrice + (decimal)kvp.Value.Delta));
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const forecastLabels = @Html.Raw(forecastLabels);
+        const forecastValues = @Html.Raw(forecastValues);
+
+        const ctx = document.getElementById('forecastChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: forecastLabels,
+                datasets: [{
+                    label: 'Прогнозована ціна (грн)',
+                    data: forecastValues,
+                    borderColor: '#41644a',
+                    backgroundColor: '#41644a',
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                    x: {
+                        grid: { color: '#ccc' },
+                        ticks: { color: '#333' }
+                    },
+                    y: {
+                        grid: { color: '#ccc' },
+                        ticks: { color: '#333' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.parsed.y.toFixed(2)} грн`
+                        }
+                    }
+                }
+            }
+        });
+
+        const images = ["@obversePath", "@reversePath"];
+        let currentImage = 0;
+        function showNextImage() { currentImage = (currentImage + 1) % images.length; document.getElementById("mainCoinImage").src = images[currentImage]; }
+        function showPrevImage() { currentImage = (currentImage - 1 + images.length) % images.length; document.getElementById("mainCoinImage").src = images[currentImage]; }
+        function showModal(src) {
+            const modal = document.getElementById("modal");
+            const img = document.getElementById("modal-img");
+            currentImage = images.indexOf(src);
+            img.src = src;
+            modal.style.display = "flex";
+        }
+        function showNextImageModal() {
+            currentImage = (currentImage + 1) % images.length;
+            document.getElementById("modal-img").src = images[currentImage];
+        }
+        function showPrevImageModal() {
+            currentImage = (currentImage - 1 + images.length) % images.length;
+            document.getElementById("modal-img").src = images[currentImage];
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("modal")?.addEventListener("click", function (e) {
+                if (e.target.id === "modal" || e.target.tagName === "IMG") {
+                    this.style.display = "none";
+                }
+            });
+        });
+    </script>
+}
+
+<!-- Модалка -->
+<div id="modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); justify-content:center; align-items:center; z-index:9999;">
+    <button onclick="showPrevImageModal()" style="position: absolute; left: 30px; background: none; border: none; cursor: pointer;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="white" viewBox="0 0 24 24">
+            <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z" />
+        </svg>
+    </button>
+    <img id="modal-img" src="" style="max-width:90%; max-height:90%;" />
+    <button onclick="showNextImageModal()" style="position: absolute; right: 30px; background: none; border: none; cursor: pointer;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="white" viewBox="0 0 24 24">
+            <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z" />
+        </svg>
+    </button>
+</div>

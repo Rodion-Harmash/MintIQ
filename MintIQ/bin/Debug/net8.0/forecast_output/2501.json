@@ -1,0 +1,3 @@
+{
+  "error": "Помилка при прогнозуванні: X has 138 features, but StandardScaler is expecting 1007 features as input."
+}
